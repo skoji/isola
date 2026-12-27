@@ -12,25 +12,32 @@ jobs:
     name: test
     strategy:
       matrix:
-        ruby: [3.4, 4.0, jruby, truffleruby]
+        ruby: ['4.0', '4.1', jruby, truffleruby]
         platform: [ubuntu-latest, macos-latest, windows-latest]
         exclude:
+          # google-protobuf (via sass-embedded) ships no Ruby 4.1 binary yet,
+          # and its source build fails on Windows. Remove once it does.
+          - ruby: '4.1'
+            platform: windows-latest
           - ruby: truffleruby
             platform: windows-latest
           - ruby: jruby
             platform: windows-latest
     runs-on: ${{ matrix.platform }}            
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1.321.0
+        uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      - name: Run the default task
-        run: bundle exec rake
+      - name: Run tests
+        run: bundle exec rake test
+      - name: Lint
+        if: ${{ matrix.ruby == '4.1' && matrix.platform == 'ubuntu-latest' }}
+        run: bundle exec rake standard
   ci:
     if: ${{ always() }}
     needs: [build]
